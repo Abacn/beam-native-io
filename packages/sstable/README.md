@@ -75,19 +75,19 @@ sudo apt-get install -y \
 Always use an isolated Python virtual environment for development and testing:
 
 ```bash
-# 1. Create and activate a virtual environment
+# 1. From the repository root, create and activate a virtual environment
 python3 -m venv .venv
 source .venv/bin/activate
 
 # 2. Install editable package and test dependencies
 pip install --upgrade pip
-pip install -e ".[test]"
+pip install -e "./packages/sstable[test]"
 
 # 3. Run the unit and integration test suites
-pytest src/apache_beam_sstable/
+pytest packages/sstable
 ```
 
-To build the C++ extension directly with CMake + Ninja during C++ iteration:
+To build the C++ extension directly with CMake + Ninja during C++ iteration (from `packages/sstable/`):
 
 ```bash
 cmake -B build -G Ninja
@@ -102,25 +102,25 @@ When deploying to Cloud Dataflow (`--extra_package`) or distributing pre-compile
 
 ### 1. Building & Verifying `linux/x86_64` Wheels for Cloud Dataflow (`scripts/build_linux_wheel.sh`)
 
-Use [`scripts/build_linux_wheel.sh`](scripts/build_linux_wheel.sh) to build a `manylinux_2_34_x86_64` wheel using `python:3.11-bookworm` (`glibc 2.36`, matching Cloud Dataflow's Debian 12 Bookworm workers), repair it with `auditwheel`, and verify installation and unit tests inside `apache/beam_python3.11_sdk:2.77.0`:
+From the repository root, use `scripts/build_linux_wheel.sh` to build a `manylinux_2_34_x86_64` wheel using `python:3.11-bookworm` (`glibc 2.36`, matching Cloud Dataflow's Debian 12 Bookworm workers), repair it with `auditwheel`, and verify installation and unit tests inside `apache/beam_python3.11_sdk:2.77.0`:
 
 ```bash
-./scripts/build_linux_wheel.sh
+./scripts/build_linux_wheel.sh --package sstable
 ```
 
-The script outputs the self-contained wheel to `wheelhouse/apache_beam_sstable-0.1.0-cp311-cp311-manylinux_2_34_x86_64.whl` and runs `sstable_test.py` and `sstableio_test.py` inside the official Apache Beam Python 3.11 SDK container image.
+The script outputs the self-contained wheel to `wheelhouse/apache_beam_sstable-<version>-cp311-cp311-manylinux_2_34_x86_64.whl` and runs `sstable_test.py` and `sstableio_test.py` inside the official Apache Beam Python 3.11 SDK container image.
 
 ### 2. Building Wheels on macOS (`arm64` / `macosx_11_0_arm64`)
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip build delocate
+# From the repository root:
+./scripts/build_release_wheels.sh --package sstable --macos-only
+```
 
-# Build the raw wheel
+Or build manually inside `packages/sstable/`:
+
+```bash
 python -m build --wheel --outdir dist/
-
-# Bundle dynamic libraries (.dylib) into the wheel using delocate
 delocate-wheel -w wheelhouse/ -v dist/*.whl
 ```
 
@@ -145,7 +145,7 @@ delocate-wheel -w wheelhouse/ -v dist/*.whl
 
 ```bash
 # 1. Build the Linux x86_64 wheel if not already built
-./scripts/build_linux_wheel.sh
+./scripts/build_linux_wheel.sh --package sstable
 WHEEL_PATH=$(ls wheelhouse/apache_beam_sstable-*manylinux*_x86_64.whl | head -n 1)
 
 # 2. Submit the write and read verification pipelines to Cloud Dataflow

@@ -41,6 +41,10 @@ test = [
     "pytest>=7.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Abacn/beam-native-io"
+Repository = "https://github.com/Abacn/beam-native-io"
+
 [tool.scikit-build]
 cmake.version = ">=3.24"
 cmake.build-type = "Release"

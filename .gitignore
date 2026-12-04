@@ -90,7 +90,9 @@ dmypy.json
 *~
 .DS_Store
 
-# Temporary SSTable / test artifacts
+# Temporary IO / test artifacts
 *.sst
 *.sstable
+*.arrayrecord
+*.array_record
 /tmp/
