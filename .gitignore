@@ -17,7 +17,7 @@
 
 # Local agent files
 AGENTS.md
-implementation_plan.md
+implementation_plan*.md
 implementation_log.md
 
 # Byte-compiled / optimized / DLL files

@@ -20,7 +20,7 @@
 # container image.
 #
 # Usage:
-#   ./scripts/build_linux_wheel.sh --package <pkg> [--python-tag 3.11] [--beam-version 2.77.0] [--skip-build]
+#   ./scripts/build_linux_wheel.sh --package <pkg> [--python-tag 3.11] [--beam-version 2.77.0] [--beam-sdk-image <image>] [--skip-build]
 
 set -euo pipefail
 
@@ -33,6 +33,7 @@ fi
 PACKAGE="${PACKAGE:-}"
 PYTHON_TAG="${PYTHON_TAG:-3.11}"
 BEAM_VERSION="${BEAM_VERSION:-2.77.0}"
+BEAM_SDK_IMAGE="${BEAM_SDK_IMAGE:-}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 CONTAINER_ENGINE="${CONTAINER_ENGINE:-/opt/homebrew/bin/podman}"
 
@@ -40,7 +41,7 @@ usage() {
   local available
   available="$("${PYTHON_BIN}" "${REPO_ROOT}/scripts/pkg_metadata.py" --list | tr '\n' ' ')"
   cat <<EOF
-Usage: $0 --package <pkg> [--python-tag <ver>] [--beam-version <ver>] [--skip-build]
+Usage: $0 --package <pkg> [--python-tag <ver>] [--beam-version <ver>] [--beam-sdk-image <img_uri>] [--skip-build]
 
 Available packages: ${available}
 EOF
@@ -58,6 +59,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --beam-version)
       BEAM_VERSION="$2"
+      shift 2
+      ;;
+    --beam-sdk-image)
+      BEAM_SDK_IMAGE="$2"
       shift 2
       ;;
     --skip-build)
@@ -106,7 +111,9 @@ fi
 
 PY_ABI="cp${PYTHON_TAG//./}"
 BUILD_IMAGE="docker.io/library/python:${PYTHON_TAG}-bookworm"
-BEAM_SDK_IMAGE="docker.io/apache/beam_python${PYTHON_TAG}_sdk:${BEAM_VERSION}"
+if [[ -z "${BEAM_SDK_IMAGE}" ]]; then
+  BEAM_SDK_IMAGE="docker.io/apache/beam_python${PYTHON_TAG}_sdk:${BEAM_VERSION}"
+fi
 
 mkdir -p "${REPO_ROOT}/wheelhouse"
 
@@ -190,8 +197,13 @@ echo "2. Verifying ${DIST_NAME} wheel installation and tests inside ${BEAM_SDK_I
   -c '
     set -euo pipefail
     IS_PURE_PYTHON=0
+    VERIFY_PIP_DEPS=()
     VERIFY_TEST_FILES=()
     source "/workspace/packages/${PACKAGE}/wheel_build.env"
+
+    if [[ ${#VERIFY_PIP_DEPS[@]} -gt 0 ]]; then
+      pip install --quiet "${VERIFY_PIP_DEPS[@]}"
+    fi
 
     if [[ "${IS_PURE_PYTHON}" == "1" ]]; then
       WHL_GLOB=(/workspace/wheelhouse/"${WHEEL_PREFIX}"-"${WHEEL_VERSION}"-py3-none-any.whl)

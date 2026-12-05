@@ -163,12 +163,12 @@ WHEEL_PATH=$(ls wheelhouse/apache_beam_sstable-*manylinux*_x86_64.whl | head -n 
   --extra_package="${WHEEL_PATH}"
 ```
 
-Single Worker Baseline (`--max_num_workers=1`, 1 `e2-standard-2` VM, 2 vCPUs):
+Single Worker Baseline (`--max_num_workers=1`, 1 `e2-standard-2` VM, 2 vCPUs, 50M × 1,024 B records = 51.2 GB raw across 102 Snappy shards):
 
-| Pipeline Phase | Throughput (Records/s) | Throughput (Raw MB/s) | Notes |
-| :--- | :---: | :---: | :--- |
-| **Write (`WriteToSSTable`)** | ~28,800 rec/s | ~29.5 MB/s | Beam 2.77.0 bottlenecked by upstream Python `SyntheticSource` ([#40540](https://github.com/apache/beam/pull/40540)). Fixed in upcoming Beam 2.78.0 |
-| **Read (`ReadFromSSTable`)** | ~90,800 rec/s | ~92.9 MB/s | - |
+| Pipeline Phase | Total Throughput (2 vCPUs) | Throughput per vCPU | Active Stage Time | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Write (`WriteToSSTable`)** | ~28,800 rec/s (~29.5 MB/s) | ~14,400 rec/s (~14.8 MB/s) | 28m 54s | Beam 2.77.0 bottlenecked by upstream Python `SyntheticSource` ([#40540](https://github.com/apache/beam/pull/40540)). Fixed in upcoming Beam 2.78.0 (`3,704 vCPU-s`) |
+| **Read (`ReadFromSSTable`)** | ~90,800 rec/s (~92.9 MB/s) | ~45,400 rec/s (~46.5 MB/s) | 9m 10s | Snappy, 102 shards, verified 50M records (`1,257 vCPU-s`) |
 
 ---
 

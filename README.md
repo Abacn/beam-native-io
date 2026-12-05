@@ -28,20 +28,25 @@ Each connector in `packages/` is a self-contained Python distribution with its o
 | Package | Directory | Native Backend | Description |
 | :--- | :--- | :--- | :--- |
 | **`apache-beam-sstable`** | [`packages/sstable`](packages/sstable/) | C++17 (`tsl::table`) | Splittable `ReadFromSSTable` / `ReadAllFromSSTable`, dynamically-sharded externally-sorted `WriteToSSTable`, `LookupInSSTable`, and Python bindings (`SSTableReader`, `SSTableBuilder`, `SortingSSTableBuilder`). |
-| **`apache-beam-arrayrecord`** *(planned)* | `packages/arrayrecord` | C++ (`array_record` / Riegeli) | High-throughput `ReadFromArrayRecord` and `WriteToArrayRecord` connectors. |
+| **`apache-beam-arrayrecord`** | [`packages/arrayrecord`](packages/arrayrecord/) | `array-record` (C++ / Riegeli via PyPI) | Beam `FileSystems`-compatible `ReadFromArrayRecord` / `ReadAllFromArrayRecord` (with optional native `riegeli::GcsReader`) and dynamically-sharded `WriteToArrayRecord`. |
 
 ## Repository Layout
 
 ```text
 beam-native-io/
 ├── packages/
-│   └── sstable/              # Self-contained PEP 517 package (`apache-beam-sstable`)
+│   ├── sstable/              # Self-contained PEP 517 package (`apache-beam-sstable`)
+│   │   ├── pyproject.toml
+│   │   ├── CMakeLists.txt
+│   │   ├── wheel_build.env   # Build/verify contract for shared scripts
+│   │   ├── csrc/             # Native bindings + vendored C++ sources
+│   │   ├── src/              # Python package & unit/Beam tests
+│   │   └── scripts/          # Package-local vendoring, patches, benchmarks
+│   └── arrayrecord/          # Self-contained PEP 517 package (`apache-beam-arrayrecord`)
 │       ├── pyproject.toml
-│       ├── CMakeLists.txt
-│       ├── wheel_build.env   # Build/verify contract for shared scripts
-│       ├── csrc/             # Native bindings + vendored C++ sources
-│       ├── src/              # Python package & unit/Beam tests
-│       └── scripts/          # Package-local vendoring, patches, benchmarks
+│       ├── wheel_build.env
+│       ├── src/
+│       └── scripts/
 ├── scripts/                  # Shared wheel-build, verification, and release scripts
 │   ├── pkg_metadata.py
 │   ├── build_linux_wheel.sh
